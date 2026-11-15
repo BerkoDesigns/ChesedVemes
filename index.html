@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board v3.8.18</title>
+<title>קהל חסד ואמת – Master Board v3.8.19</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -212,7 +212,7 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
     align-items: center; flex: 1; overflow: hidden;
   }
   .z-row:last-child { border-bottom: none; }
-  .z-label { color: #1f3d35; font-size: var(--zfs, 3.6vh); }
+  .z-label { color: #000; font-weight: 800; font-size: var(--zfs, 3.6vh); }
   /* small labels inside the Shabbos box (ערב שבת קודש / שבת קודש) */
   .tef-sec {
     flex: 0 0 auto; text-align: center; color: #8a6a14; font-weight: 800;
@@ -223,7 +223,10 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   #ZMANIM_SHABBOS .zemanim-header, #ZMANIM_TEFILA .zemanim-header { font-size: 1.7vh; }
   /* every row in all three boxes gets the SAME height (set by layoutZemanim) */
   .zemanim-col-wrap .z-row { flex: none; height: var(--rh, 3vh); box-sizing: border-box; line-height: 1.1; padding: 0 8px; }
-  .z-time  { color: #1a2e28; font-size: var(--ztfs, 3.2vh); font-family: 'Assistant', sans-serif; font-weight: 700; direction: ltr; }
+  .z-time  { color: #000; font-size: var(--ztfs, 3.2vh); font-family: 'Assistant', sans-serif; font-weight: 800; direction: ltr; }
+  /* v3.8.19: sharper times column — black bold text; the seconds stay light grey (same as Kahal) */
+  .z-time .secs { font-size: 0.75em; opacity: 0.75; color: #555; font-weight: 700; }
+  .zemanim-header { color: #000; }
   .active-zman { background: #C9E3DC !important; }
   .active-zman .z-label, .active-zman .z-time { color: #000 !important; }
 
