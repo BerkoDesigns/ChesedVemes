@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board v3.8.21</title>
+<title>קהל חסד ואמת – Master Board v3.8.22</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -19,6 +19,37 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   _testScript.src = 'mobile_date_tester.js?' + Date.now();
   document.head.appendChild(_testScript);
 }
+
+/* BOARD_REFRESH: the manager app's "Refresh the board" button changes a stamp in the Sheet; when the board sees a new stamp it reloads itself once. Never runs in previews. */
+function boardRefreshSeen() { try { return localStorage.getItem('board_refresh_seen'); } catch (e) { return null; } }
+function boardRefreshCheck(d) {
+    try {
+        if (/[?&](preview|draft)=1/.test(location.search)) return;
+        if (!d || typeof d.refreshStamp !== 'string') return;
+        var st = d.refreshStamp, seen = boardRefreshSeen();
+        if (seen === null) { try { localStorage.setItem('board_refresh_seen', st); } catch (e) {} return; }   // first load: just remember it
+        if (seen === st) return;
+        var last = 0; try { last = parseInt(localStorage.getItem('board_refresh_last') || '0', 10) || 0; } catch (e) {}
+        if (Date.now() - last < 120000) return;                  // never more than one reload per 2 minutes
+        try { localStorage.setItem('board_refresh_seen', st); localStorage.setItem('board_refresh_last', String(Date.now())); } catch (e) { return; }
+        if (boardRefreshSeen() !== st) return;                   // cannot remember it -> never reload (no loop)
+        setTimeout(function () { location.reload(); }, 1500);
+    } catch (e) {}
+}
+function boardRefreshQuery() { var s = boardRefreshSeen(); return (s && !/[?&]preview=1/.test(location.search)) ? '&seen=' + encodeURIComponent(s) : ''; }
+/* NIGHTLY_RELOAD: once a day at 4 AM (not repeated every minute) */
+setInterval(function () {
+    try {
+        var now = new Date();
+        if (/[?&]preview=1/.test(location.search)) return;
+        if (now.getHours() === 4 && now.getMinutes() < 5) {
+            var k = now.toDateString();
+            if (localStorage.getItem('board_4am') === k) return;
+            localStorage.setItem('board_4am', k);
+            location.reload();
+        }
+    } catch (e) {}
+}, 60000);
 </script>
 <!-- Version 3.8.3 – October 2026 (HEADER: original Suez One font kept, lines enter from the left and leave to the right, header text normalised; board no longer freezes at 0:00:00 when browser storage is blocked) | (SHABBOS CONTROL: own Shabbos fallback image, replacement + auto-expiry to end of Shabbos/Yom Tov) | 3.7: (IMAGE START SCHEDULING: images with a future start stay hidden; once started, the latest-started image is the only one shown until it expires or its start is cleared) | (3.6: daily / Sunday-only מנחה-מעריב switches; Friday מנחה וקבלת שבת + זרע שמשון now also show year-round when PDFZmanim col J has a time) | Screenshot system (html2canvas → Make webhook) -->
 <style>
@@ -220,16 +251,16 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
     background: rgba(201,162,39,0.12); border-top: 1px solid #d4cec6; border-bottom: 1px solid #d4cec6;
   }
   .zemanim-header + .tef-sec { border-top: none; }
-  /* v3.8.21: no Erev Shabbos / Shabbos sub-lines; the box title carries the gold look, a thin gold line separates the two groups */
+  /* v3.8.22: no Erev Shabbos / Shabbos sub-lines; the box title carries the gold look, a thin gold line separates the two groups */
   #ZMANIM_SHABBOS .zemanim-header { background:rgba(201,162,39,0.22); color:#8a6a14; border-bottom:2px solid #c9a227; }
   #ZMANIM_SHABBOS .z-row.shab-first { border-top:2px solid #c9a227; }
-  /* v3.8.21: gold outline around the whole Shabbos box */
+  /* v3.8.22: gold outline around the whole Shabbos box */
   #ZMANIM_SHABBOS { border:4px solid #c9a227 !important; border-radius:10px; box-shadow:0 0 14px rgba(201,162,39,0.55); overflow:hidden; }
   #ZMANIM_SHABBOS .zemanim-header, #ZMANIM_TEFILA .zemanim-header { font-size: 1.7vh; }
   /* every row in all three boxes gets the SAME height (set by layoutZemanim) */
   .zemanim-col-wrap .z-row { flex: none; height: var(--rh, 3vh); box-sizing: border-box; line-height: 1.1; padding: 0 8px; }
   .z-time  { color: #000; font-size: var(--ztfs, 3.2vh); font-family: 'Assistant', sans-serif; font-weight: 800; direction: ltr; }
-  /* v3.8.21: sharper times column — black bold text; the seconds stay light grey (same as Kahal) */
+  /* v3.8.22: sharper times column — black bold text; the seconds stay light grey (same as Kahal) */
   .z-time .secs { font-size: 0.75em; opacity: 0.75; color: #555; font-weight: 700; }
   .zemanim-header { color: #000; }
   .active-zman { background: #C9E3DC !important; }
@@ -3179,13 +3210,14 @@ function loadData() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
     
-    fetch(SCRIPT_URL + "?cb=" + new Date().getTime() + (/[?&]draft=1/.test(location.search) ? "&mode=draft" : ""), { signal: controller.signal })   // manager-app Draft preview adds &draft=1
+    fetch(SCRIPT_URL + "?cb=" + new Date().getTime() + (/[?&]draft=1/.test(location.search) ? "&mode=draft" : "") + boardRefreshQuery(), { signal: controller.signal })   // manager-app Draft preview adds &draft=1
     .then(r => r.json())
     .then(d => {
         clearTimeout(timeoutId);
         if (d && d.schedule) {
             if (!/[?&]preview=1/.test(location.search)) { try { localStorage.setItem('chesed_cache', JSON.stringify({ data: d, savedAt: Date.now() })); } catch(e) {} }
             applyData(d);
+            boardRefreshCheck(d);
         }
     })
     .catch(err => {
