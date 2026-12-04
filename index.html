@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board v3.8.26</title>
+<title>קהל חסד ואמת – Master Board v3.8.27</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -3609,8 +3609,25 @@ async function runHeaderMarquee() {
     const tx = (travel, off, dir) => `translate(calc(-50% ${dir < 0 ? '-' : '+'} ${travel}px + ${off}px), -50%)`;
     const txCenter = (off) => `translate(calc(-50% + ${off}px), -50%)`;
 
-    // this board never shrinks a line: the resting offset is simply the centering offset
-    function fitSegment(elX, centerOffsetPx) { return centerOffsetPx; }
+    // v3.8.27: fit rule (same as Kahal): a line that fits stays exactly as is; one too wide for the centered space is centered on the clip
+    // region instead; one still too wide shrinks just enough. Stops the last word being clipped next to the date.
+    function fitSegment(elX, centerOffsetPx) {
+        elX.style.fontSize = '';                       // back to the CSS size before measuring
+        const clipW = clipEl.clientWidth;
+        const textW = elX.offsetWidth;
+        const barRect = clipEl.parentElement.getBoundingClientRect();
+        const clipRect = clipEl.getBoundingClientRect();
+        const barCenter = barRect.left + barRect.width / 2;
+        const centeredMax = 2 * Math.min(barCenter - clipRect.left, clipRect.right - barCenter);
+        const margin = 12;
+        let offset = centerOffsetPx;
+        if (textW > centeredMax - margin) offset = 0;
+        if (textW > clipW - margin) {
+            const px = parseFloat(getComputedStyle(elX).fontSize) * ((clipW - margin) / textW);
+            elX.style.fontSize = px + 'px';
+        }
+        return offset;
+    }
 
     while (true) {
         const offsetPx = getCenterOffsetPx();
