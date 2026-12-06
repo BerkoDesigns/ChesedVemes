@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board v3.8.28</title>
+<title>קהל חסד ואמת – Master Board v3.8.29</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -2725,6 +2725,7 @@ function updateUI() {
     // already both use this same 25-min offset. Only the Tachanun line uses
     // this — Motzei Yom Tov and general holiday text stay on exact-RT below.
     let isPastRTMinus25 = (cSec >= rtSecs - 1500) || (cSec < THREE_AM);
+    // v3.8.29: the Chanukah pill now reads "מזמור שיר חנוכת" (was "...חנוכת הבית").
     // v3.8.28: "no Tachanun" is shown only where it matters: Shacharis (Alos to chatzos) and Mincha (Mincha Gedolah to shkia).
     // Never on Shabbos, never at night.
     let tachWindowOk = dayW !== 6 && ((cSec >= getSec(dToday.z[0], false) && cSec < getSec(dToday.z[6], false)) ||
@@ -3013,7 +3014,7 @@ function updateUI() {
     if (isLedavidActive(todayIsoForSeason, cSec)) seasonPills.push("לדוד ה' אורי");
     if (isShofarActive(todayIsoForSeason, cSec, isShab)) seasonPills.push("שופר");
     if (isSelichotActive(todayIsoForSeason, cSec, isShab, isYomTovStatus)) seasonPills.push("סליחות");
-    if (isChanukatHabayitActive(todayIsoForSeason, cSec, isShab)) seasonPills.push("מזמור שיר חנוכת הבית");
+    if (isChanukatHabayitActive(todayIsoForSeason, cSec, isShab)) seasonPills.push("מזמור שיר חנוכת");
     let hoshanaText = getHoshanaText(todayIsoForSeason, cSec, getSec(dToday.z[0], false), getSec(dToday.z[7], true));
     if (hoshanaText) seasonPills.push(hoshanaText);
     let alHanissimText = getAlHanissimText(todayIsoForSeason, cSec, 1500, rtSecs - 1500); // Chesed V'Emes: ends 25 min before RT; first night starts at the Omer time
