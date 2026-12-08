@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board vv3.8.30</title>
+<title>קהל חסד ואמת – Master Board vv3.8.31</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -3763,7 +3763,7 @@ setInterval(() => checkAndCapture(false), 300000);
 // Remove the line below after confirming screenshot delivery works:
 // setTimeout(() => checkAndCapture(true), 5000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.30 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.31 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:2.133;overflow:hidden;background:#F1F8F6;border:calc(var(--k)*6px) solid #3D6B60;border-radius:calc(var(--k)*6px);}
@@ -3781,7 +3781,8 @@ setInterval(() => checkAndCapture(false), 300000);
 #sp-ag div{unicode-bidi:plaintext;text-align:start;min-height:1em}
 #sp-pics{flex:1.25;min-width:0;display:flex;gap:calc(var(--k)*8px);min-height:0}
 #sp-pics.v{flex-direction:column}
-.sp-ph{flex:1;min-width:0;min-height:0;border:calc(var(--k)*3px) solid #558B7D;border-radius:calc(var(--k)*3px);background-color:rgba(0,0,0,.04);background-size:contain;background-repeat:no-repeat;background-position:center}
+.sp-cell{flex:1;min-width:0;min-height:0;position:relative}
+.sp-im{position:absolute;left:0;top:0;opacity:0;box-sizing:content-box;border:calc(var(--k)*3px) solid #558B7D;border-radius:calc(var(--k)*3px);background:rgba(0,0,0,.04)}
 </style>
 <div id="sp-wrap" data-html2canvas-ignore="true"><div id="sp-stage"><div id="sp-fr"></div><div id="sp-in">
 <div id="sp-bar"><div id="sp-clk"></div><div id="sp-tm"><b>MEETING TIME</b><span id="sp-tmv">00:00:00</span></div><div id="sp-dt"></div></div>
@@ -3821,6 +3822,14 @@ setInterval(() => checkAndCapture(false), 300000);
   }
   function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function url(id){return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w1600';}
+  function fitPics(){
+    var b=3*2.133, cells=document.querySelectorAll('#sp-pics .sp-cell');
+    [].forEach.call(cells,function(c){var im=c.firstChild; if(!im||!im.naturalWidth)return;
+      var cw=c.clientWidth-2*b, ch=c.clientHeight-2*b; if(cw<=0||ch<=0)return;
+      var sc=Math.min(cw/im.naturalWidth,ch/im.naturalHeight), w=Math.floor(im.naturalWidth*sc), h=Math.floor(im.naturalHeight*sc);
+      im.style.width=w+'px'; im.style.height=h+'px';
+      im.style.left=Math.round((c.clientWidth-w-2*b)/2)+'px'; im.style.top=Math.round((c.clientHeight-h-2*b)/2)+'px'; im.style.opacity=1;});
+  }
   function fit(){
     var ag=$('sp-ag'); if(!ag||ag.style.display==='none')return;
     var base=27*(st&&st.layout==1?1.35:1), k=3, size=base; ag.style.fontSize='calc(var(--k)*'+size+'px)';
@@ -3841,9 +3850,10 @@ setInterval(() => checkAndCapture(false), 300000);
       ag.innerHTML=String(st.text||'').split('\n').map(function(l){return '<div dir="auto">'+(esc(l)||'&nbsp;')+'</div>';}).join('');
       pc.className=(lay===2&&pics.length>1)?'v':'';
       pc.style.flex=(lay===3)?'1':'1.25';
-      pc.innerHTML=pics.map(function(id){return '<div class="sp-ph" style="background-image:url('+url(id)+')"></div>';}).join('');
+      pc.innerHTML=pics.map(function(id){return '<div class="sp-cell"><img class="sp-im" alt="" src="'+url(id)+'"></div>';}).join('');
+      [].forEach.call(pc.querySelectorAll('img'),function(im){im.onload=fitPics;});
       document.documentElement.style.overflow='hidden';
-      fit();
+      fit(); setTimeout(fitPics,50);
     }
     tick();
   }
@@ -3857,7 +3867,7 @@ setInterval(() => checkAndCapture(false), 300000);
     var c=new AbortController(), to=setTimeout(function(){c.abort();},15000);
     fetch(SCRIPT_URL+'?special=1&cb='+Date.now(),{signal:c.signal}).then(function(r){return r.json();}).then(function(d){clearTimeout(to);apply(d);}).catch(function(){clearTimeout(to);});
   }
-  addEventListener('resize',function(){if(W.style.display!=='none'){scale();fit();}});
+  addEventListener('resize',function(){if(W.style.display!=='none'){scale();fit();fitPics();}});
   var sp=(location.search.match(/[?&]sp=([^&]*)/)||[])[1];
   if(sp){ try{ var o=JSON.parse(decodeURIComponent(sp)); o.on=true; st=o; off=0; render(); }catch(e){} }
   else { poll(); setInterval(poll,30000); }
