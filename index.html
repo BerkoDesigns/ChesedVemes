@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board vv3.8.32</title>
+<title>קהל חסד ואמת – Master Board vv3.8.33</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -1736,6 +1736,8 @@ function getHebMonth(hebDate) {
  * Font scales down as a unit by checking the entry's own scrollHeight.
  * Month is shown in the title bar.
  */
+/* v3.8.33: a donor may be saved with its own title as "before|NAME|after"; plain names are shown as typed */
+function donorShow(s) { s = String(s || ''); if (s.indexOf('|') < 0) return s; var q = s.split('|'); return [q[0], q[1], q.slice(2).join('|')].map(function (z) { return String(z || '').trim(); }).filter(Boolean).join(' '); }
 function renderDonors(containerId, titleId, donors, hebMonth) {
     let box = EL[containerId] || document.getElementById(containerId);
     if (!box) return;
@@ -1770,7 +1772,7 @@ function renderDonors(containerId, titleId, donors, hebMonth) {
     box.innerHTML = donors.map(d => `
         <div class="donor-entry">
             <div class="donor-dedication">${d.dedication || ""}</div>
-            ${d.donor ? `<div class="donor-name">נתנדב ע"י ${d.donor}</div>` : ""}
+            ${d.donor ? `<div class="donor-name">נתנדב ע"י ${donorShow(d.donor)}</div>` : ""}
         </div>
     `).join('');
 
@@ -3776,7 +3778,7 @@ setInterval(() => checkAndCapture(false), 300000);
 // Remove the line below after confirming screenshot delivery works:
 // setTimeout(() => checkAndCapture(true), 5000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.32 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.33 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:2.133;overflow:hidden;background:#F1F8F6;border:calc(var(--k)*6px) solid #3D6B60;border-radius:calc(var(--k)*6px);}
