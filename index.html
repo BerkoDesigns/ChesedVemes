@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board vv3.8.37</title>
+<title>קהל חסד ואמת – Master Board vv3.8.38</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -1736,6 +1736,7 @@ function getHebMonth(hebDate) {
  * Font scales down as a unit by checking the entry's own scrollHeight.
  * Month is shown in the title bar.
  */
+/* v3.8.38 (Dec 18 2026): special screen - clock bar has ONE fixed height in the Pictures-only layout, so the picture area is the same size on every device (no side gaps when a device's fonts make the bar taller). */
 /* v3.8.37 (Dec 18 2026): special screen - 'a project of Berko' mark in the bottom border, right side (not shown in the Whole TV layout). */
 /* v3.8.36 (Dec 18 2026): special screen - 'Pictures only' (layout 3) now runs edge to edge between the clock bar and the strip with no padding/frame around the picture (picture is CSS-fitted, so it can't be mis-sized); NEW layout 4 = 'Whole TV picture': only the picture, no clock bar, no strip, no border. */
 /* v3.8.35 (Dec 18 2026): special screen - scrolling zmanim strip along the bottom (all three time boxes, right to left, non-stop; speed = TK_PPS in the special-screen script) and the top bar's second line shows 'שבת קודש פרשת ...' instead of the English date. */
@@ -3782,7 +3783,7 @@ setInterval(() => checkAndCapture(false), 300000);
 // Remove the line below after confirming screenshot delivery works:
 // setTimeout(() => checkAndCapture(true), 5000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.37 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.38 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:2.133;overflow:hidden;background:#F1F8F6;border:calc(var(--k)*6px) solid #3D6B60;border-radius:calc(var(--k)*6px);}
@@ -3802,7 +3803,8 @@ setInterval(() => checkAndCapture(false), 300000);
 #sp-tkrow .tki b{font-weight:400;color:#3D6B60;margin-inline-start:calc(var(--k)*6px)}
 #sp-tkrow .tks{color:#558B7D;font-size:calc(var(--k)*13px);padding:0 calc(var(--k)*6px)}
 #sp-stage.l3 #sp-in{inset:calc(var(--k)*3px)}
-#sp-stage.l3 #sp-bar{margin-bottom:calc(var(--k)*4px)}
+#sp-stage.l3 #sp-bar{margin-bottom:calc(var(--k)*4px);height:calc(var(--k)*75px);flex:0 0 auto;overflow:hidden;padding-top:0;padding-bottom:0}
+#sp-stage.l3 #sp-bar{overflow:visible}
 #sp-stage.l3 #sp-tk{margin-top:calc(var(--k)*4px)}
 #sp-stage.l4{border:0;border-radius:0}
 #sp-stage.l4 #sp-in{inset:0}
