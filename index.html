@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board vv3.8.35</title>
+<title>קהל חסד ואמת – Master Board vv3.8.36</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -1736,6 +1736,7 @@ function getHebMonth(hebDate) {
  * Font scales down as a unit by checking the entry's own scrollHeight.
  * Month is shown in the title bar.
  */
+/* v3.8.36 (Dec 18 2026): special screen - 'Pictures only' (layout 3) now runs edge to edge between the clock bar and the strip with no padding/frame around the picture (picture is CSS-fitted, so it can't be mis-sized); NEW layout 4 = 'Whole TV picture': only the picture, no clock bar, no strip, no border. */
 /* v3.8.35 (Dec 18 2026): special screen - scrolling zmanim strip along the bottom (all three time boxes, right to left, non-stop; speed = TK_PPS in the special-screen script) and the top bar's second line shows 'שבת קודש פרשת ...' instead of the English date. */
 /* v3.8.34 (Dec 18 2026): special screen top bar shows the K'hal Chesed V'Emes logo in the middle when the meeting timer is turned off (nothing else changed). */
 /* v3.8.33: a donor may be saved with its own title as "before|NAME|after"; plain names are shown as typed */
@@ -3780,7 +3781,7 @@ setInterval(() => checkAndCapture(false), 300000);
 // Remove the line below after confirming screenshot delivery works:
 // setTimeout(() => checkAndCapture(true), 5000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.35 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.36 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:2.133;overflow:hidden;background:#F1F8F6;border:calc(var(--k)*6px) solid #3D6B60;border-radius:calc(var(--k)*6px);}
@@ -3797,6 +3798,14 @@ setInterval(() => checkAndCapture(false), 300000);
 #sp-tkrow .tkh{color:#fff;background:#3D6B60;border-radius:calc(var(--k)*3px);margin:0 calc(var(--k)*6px)}
 #sp-tkrow .tki b{font-weight:400;color:#3D6B60;margin-inline-start:calc(var(--k)*6px)}
 #sp-tkrow .tks{color:#558B7D;font-size:calc(var(--k)*13px);padding:0 calc(var(--k)*6px)}
+#sp-stage.l3 #sp-in{inset:calc(var(--k)*3px)}
+#sp-stage.l3 #sp-bar{margin-bottom:calc(var(--k)*4px)}
+#sp-stage.l3 #sp-tk{margin-top:calc(var(--k)*4px)}
+#sp-stage.l4{border:0;border-radius:0}
+#sp-stage.l4 #sp-in{inset:0}
+#sp-stage.l4 #sp-bar,#sp-stage.l4 #sp-tk,#sp-stage.l4 #sp-ttl,#sp-stage.l4 #sp-ag{display:none!important}
+#sp-stage.l3 #sp-pics,#sp-stage.l4 #sp-pics{gap:0}
+#sp-stage.l3 .sp-im,#sp-stage.l4 .sp-im{left:0;top:0;width:100%;height:100%;border:0;border-radius:0;object-fit:contain;background:#F1F8F6;opacity:1}
 #sp-tm{text-align:center}#sp-tm b{display:block;font:700 calc(var(--k)*13px) 'Assistant',Arial,sans-serif;letter-spacing:.1em;color:#3D6B60}
 #sp-tm span{font:800 calc(var(--k)*40px) 'Assistant',Arial,sans-serif;color:#3D6B60;direction:ltr;display:block}
 #sp-dt{font:700 calc(var(--k)*17px) 'Assistant',Arial,sans-serif;text-align:right;line-height:1.3;color:#2f4a43;min-width:25%}
@@ -3840,8 +3849,8 @@ setInterval(() => checkAndCapture(false), 300000);
     var d=new Date(now()),h=d.getHours()%12||12;
     $('sp-clk').textContent=h+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
     var dk=d.toDateString();
-    var pl=''; try{pl=((document.getElementById('PARSHA_LABEL')||{}).innerText||'').trim();}catch(e){}   /* v3.8.35: second line = the Shabbos name (was the English date) */
-    var dkey=dk+'|'+pl; if(dkey!==tick.dk){tick.dk=dkey;$('sp-dt').innerHTML='<div dir="rtl">'+hebDate(d)+'</div>'+(pl?'<div dir="rtl" style="font:400 calc(var(--k)*22px) \'Suez One\',\'Frank Ruhl Libre\',serif">שבת קודש '+esc(pl)+'</div>':'');}
+    var pl=''; try{pl=((document.getElementById('PARSHA_LABEL')||{}).innerText||'').trim();}catch(e){} if(!/[\u05D0-\u05EA]/.test(pl))pl='';   /* v3.8.35: second line = the Shabbos name (was the English date) */
+    var dkey=dk+'|'+pl; if(dkey!==tick.dk){tick.dk=dkey;$('sp-dt').innerHTML='<div dir="rtl">'+hebDate(d)+'</div>'+'<div dir="rtl" style="font:400 calc(var(--k)*22px) \'Suez One\',\'Frank Ruhl Libre\',serif">שבת קודש'+(pl?' '+esc(pl):'')+'</div>';}
     tick.n=(tick.n||0)+1; if(tick.n%5===1)tkBuild();
     var tm=$('sp-tm');
     if(st&&st.timerShow!==false){tm.style.visibility='visible';var s=elapsed();$('sp-tmv').textContent=pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);}
@@ -3852,6 +3861,7 @@ setInterval(() => checkAndCapture(false), 300000);
   function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function url(id){return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w1600';}
   function fitPics(){
+    if(S.classList.contains('l3')||S.classList.contains('l4'))return;   /* v3.8.36: pure CSS fit for the full-size layouts */
     var b=3*2.133, cells=document.querySelectorAll('#sp-pics .sp-cell');
     [].forEach.call(cells,function(c){var im=c.firstChild; if(!im||!im.naturalWidth)return;
       var cw=c.clientWidth-2*b, ch=c.clientHeight-2*b; if(cw<=0||ch<=0)return;
@@ -3897,18 +3907,19 @@ setInterval(() => checkAndCapture(false), 300000);
   function render(){
     if(!st||!st.on){W.style.display='none';document.documentElement.style.overflow='';return;}
     var lay=Number(st.layout)||2, pics=(st.pics||[]).filter(Boolean), cnt=Math.max(1,Math.min(3,Number(st.picCount)||1));
-    pics=pics.slice(0,cnt);
+    pics=pics.slice(0,cnt); if(lay===4)pics=pics.slice(0,1);
+    S.className=(lay===3?'l3':lay===4?'l4':'');
     var key=[st.v,lay,st.title,st.text,pics.join(',')].join('|');
     W.style.display='block'; scale(); tkBuild(); tkStart();
     if(key!==lastKey){
       lastKey=key;
-      $('sp-ttl').textContent=st.title||''; $('sp-ttl').style.display=(lay===3||!st.title)?'none':'block';
+      $('sp-ttl').textContent=st.title||''; $('sp-ttl').style.display=(lay>=3||!st.title)?'none':'block';
       var ag=$('sp-ag'),pc=$('sp-pics');
-      ag.style.display=(lay===3)?'none':'block'; pc.style.display=(lay===1||!pics.length)?'none':'flex';
-      if(lay!==1&&!pics.length&&lay!==3)pc.style.display='none';
+      ag.style.display=(lay>=3)?'none':'block'; pc.style.display=(lay===1||!pics.length)?'none':'flex';
+      if(lay!==1&&!pics.length&&lay<3)pc.style.display='none';
       ag.innerHTML=String(st.text||'').split('\n').map(function(l){return '<div dir="auto">'+(esc(l)||'&nbsp;')+'</div>';}).join('');
       pc.className=(lay===2&&pics.length>1)?'v':'';
-      pc.style.flex=(lay===3)?'1':'1.25';
+      pc.style.flex=(lay>=3)?'1':'1.25';
       pc.innerHTML=pics.map(function(id){return '<div class="sp-cell"><img class="sp-im" alt="" src="'+url(id)+'"></div>';}).join('');
       [].forEach.call(pc.querySelectorAll('img'),function(im){im.onload=fitPics;});
       document.documentElement.style.overflow='hidden';
