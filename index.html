@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board vv3.8.38</title>
+<title>קהל חסד ואמת – Master Board vv3.8.39</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -749,7 +749,7 @@ var p1RotateTimer = null, isShabbosImageActive = false;
 var imageExpiryMap = {};
 var imageStartMap = {};
 var shacharisSunday = "", shacharisWeekday = "", shacharisRoshChodesh = "", shacharisCholHamoed = "", shacharisCholHamoed2 = "";
-var minchaEarlyEnabled = true, minchaOffsetMinutes = 10, maarivWeekday = "";
+var minchaEarlyEnabled = true, minchaOffsetMinutes = 10, maarivWeekday = "", extraLines = [];
 var shacharisOverride = "", minchaMaarivOverride = "";
 var minchaMaarivDailyEnabled = true, minchaMaarivSundayEnabled = false; // Main!Y / Main!Z
 var avosUbanimEnabled = true, avosUbanimTime = "18:30"; // Main!AC / Main!AD (אבות ובנים row in the Shabbos box)
@@ -1736,6 +1736,7 @@ function getHebMonth(hebDate) {
  * Font scales down as a unit by checking the entry's own scrollHeight.
  * Month is shown in the title bar.
  */
+/* v3.8.39 (Dec 20 2026): extra one-day davening lines (Shacharis / Mincha / Maariv) from the manager app, shown on their own date and placed by time among the regular davening lines. Needs Read script 4.8. */
 /* v3.8.38 (Dec 18 2026): special screen - clock bar has ONE fixed height in the Pictures-only layout, so the picture area is the same size on every device (no side gaps when a device's fonts make the bar taller). */
 /* v3.8.37 (Dec 18 2026): special screen - 'a project of Berko' mark in the bottom border, right side (not shown in the Whole TV layout). */
 /* v3.8.36 (Dec 18 2026): special screen - 'Pictures only' (layout 3) now runs edge to edge between the clock bar and the strip with no padding/frame around the picture (picture is CSS-fitted, so it can't be mis-sized); NEW layout 4 = 'Whole TV picture': only the picture, no clock bar, no strip, no border. */
@@ -2189,28 +2190,42 @@ function renderTefilaBox(now, dayW, holidayText, cSec, tachanunEveCutoff, isYomT
     // מעריב — fixed nightly time.
     let maarivSec = parse24ToSec(maarivWeekday);
 
-    let rows = [];
+    let rows = [], rowSecs = [];
+    const pushR = (html, sec) => { rows.push(html); rowSecs.push(sec); };   // v3.8.39: remember each row's time so extra lines can be placed by time
     if (isCHMWindow) {
         // Chol HaMoed: two Shacharis minyanim, replacing both the regular
         // שחרית row and the separate שחרית (יום א') row below.
         let chm1Sec = parse24ToSec(shacharisCholHamoed);
         let chm2Sec = parse24ToSec(shacharisCholHamoed2);
-        rows.push(`<div class="z-row"><span class="z-label">שחרית מנין א'</span><span class="z-time">${chm1Sec!=null ? fmtZmanNoSec(secToTimeStr(chm1Sec)) : '--:--'}</span></div>`);
-        rows.push(`<div class="z-row"><span class="z-label">שחרית מנין ב'</span><span class="z-time">${chm2Sec!=null ? fmtZmanNoSec(secToTimeStr(chm2Sec)) : '--:--'}</span></div>`);
+        pushR(`<div class="z-row"><span class="z-label">שחרית מנין א'</span><span class="z-time">${chm1Sec!=null ? fmtZmanNoSec(secToTimeStr(chm1Sec)) : '--:--'}</span></div>`, chm1Sec);
+        pushR(`<div class="z-row"><span class="z-label">שחרית מנין ב'</span><span class="z-time">${chm2Sec!=null ? fmtZmanNoSec(secToTimeStr(chm2Sec)) : '--:--'}</span></div>`, chm2Sec);
     } else {
-        rows.push(`<div class="z-row"><span class="z-label">${shLabel}</span><span class="z-time">${shSec!=null ? fmtZmanNoSec(secToTimeStr(shSec)) : '--:--'}</span></div>`);
-        rows.push(`<div class="z-row"><span class="z-label">שחרית (יום א')</span><span class="z-time">${shSunSec!=null ? fmtZmanNoSec(secToTimeStr(shSunSec)) : '--:--'}</span></div>`);
+        pushR(`<div class="z-row"><span class="z-label">${shLabel}</span><span class="z-time">${shSec!=null ? fmtZmanNoSec(secToTimeStr(shSec)) : '--:--'}</span></div>`, shSec);
+        pushR(`<div class="z-row"><span class="z-label">שחרית (יום א')</span><span class="z-time">${shSunSec!=null ? fmtZmanNoSec(secToTimeStr(shSunSec)) : '--:--'}</span></div>`, shSunSec);
     }
     if (earlyMinchaSec != null) {
-        rows.push(`<div class="z-row"><span class="z-label">מנחה</span><span class="z-time">${fmtZmanNoSec(secToTimeStr(earlyMinchaSec))}</span></div>`);
+        pushR(`<div class="z-row"><span class="z-label">מנחה</span><span class="z-time">${fmtZmanNoSec(secToTimeStr(earlyMinchaSec))}</span></div>`, earlyMinchaSec);
     }
     if (minchaMaarivDailyEnabled) {
-        rows.push(`<div class="z-row"><span class="z-label">מנחה-מעריב</span><span class="z-time">${minchaMaarivSec!=null ? fmtZmanNoSec(secToTimeStr(minchaMaarivSec)) : '--:--'}</span></div>`);
+        pushR(`<div class="z-row"><span class="z-label">מנחה-מעריב</span><span class="z-time">${minchaMaarivSec!=null ? fmtZmanNoSec(secToTimeStr(minchaMaarivSec)) : '--:--'}</span></div>`, minchaMaarivSec);
     }
     if (minchaMaarivSundayEnabled) {
-        rows.push(`<div class="z-row"><span class="z-label">מנחה-מעריב (יום א')</span><span class="z-time">${sunMinchaMaarivSec!=null ? fmtZmanNoSec(secToTimeStr(sunMinchaMaarivSec)) : '--:--'}</span></div>`);
+        pushR(`<div class="z-row"><span class="z-label">מנחה-מעריב (יום א')</span><span class="z-time">${sunMinchaMaarivSec!=null ? fmtZmanNoSec(secToTimeStr(sunMinchaMaarivSec)) : '--:--'}</span></div>`, sunMinchaMaarivSec);
     }
-    rows.push(`<div class="z-row"><span class="z-label">מעריב</span><span class="z-time">${maarivSec!=null ? fmtZmanNoSec(secToTimeStr(maarivSec)) : '--:--'}</span></div>`);
+    pushR(`<div class="z-row"><span class="z-label">מעריב</span><span class="z-time">${maarivSec!=null ? fmtZmanNoSec(secToTimeStr(maarivSec)) : '--:--'}</span></div>`, maarivSec);
+
+    // v3.8.39: extra one-day lines (Shacharis / Mincha / Maariv) from the manager app - shown only on their own date, placed by time among the regular lines
+    try {
+        let todayIsoX = getIso(now);
+        let xs = (extraLines || []).filter(x => x && x.on === true && x.date === todayIsoX && parse24ToSec(x.time) != null && ['שחרית','מנחה','מעריב'].indexOf(x.label) >= 0)
+                                   .map(x => ({ label: x.label, sec: parse24ToSec(x.time) })).sort((a, b) => a.sec - b.sec);
+        xs.forEach(x => {
+            let at = rows.length;
+            for (let i = 0; i < rows.length; i++) { if (rowSecs[i] != null && rowSecs[i] > x.sec) { at = i; break; } }
+            rows.splice(at, 0, `<div class="z-row"><span class="z-label">${x.label}</span><span class="z-time">${fmtZmanNoSec(secToTimeStr(x.sec))}</span></div>`);
+            rowSecs.splice(at, 0, x.sec);
+        });
+    } catch (e) {}
 
     let html = '<div class="zemanim-header">' + boxHeader + '</div>' + rows.join('');
     EL['ZMANIM_TEFILA'].style.display = '';
@@ -3288,6 +3303,7 @@ function applyData(d) {
     minchaEarlyEnabled   = d.minchaEarlyEnabled !== false;
     minchaOffsetMinutes  = (d.minchaOffsetMinutes !== undefined && d.minchaOffsetMinutes !== "") ? d.minchaOffsetMinutes : 10;
     maarivWeekday        = d.maarivWeekday        || "21:45";
+    try { let xl = JSON.parse(d.extraLines || "[]"); extraLines = Array.isArray(xl) ? xl : []; } catch (e) { extraLines = []; }   // v3.8.39
     shacharisOverride    = d.shacharisOverride    || "";
     minchaMaarivOverride = d.minchaMaarivOverride || "";
     tefilaBoxOff         = d.tefilaBoxOff === true;
@@ -3783,7 +3799,7 @@ setInterval(() => checkAndCapture(false), 300000);
 // Remove the line below after confirming screenshot delivery works:
 // setTimeout(() => checkAndCapture(true), 5000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.38 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.39 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:2.133;overflow:hidden;background:#F1F8F6;border:calc(var(--k)*6px) solid #3D6B60;border-radius:calc(var(--k)*6px);}
