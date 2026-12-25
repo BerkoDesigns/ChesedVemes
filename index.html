@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1280, initial-scale=0.25, minimum-scale=0.1, maximum-scale=3.0, user-scalable=yes">
-<title>קהל חסד ואמת – Master Board vv3.8.41</title>
+<title>קהל חסד ואמת – Master Board vv3.8.43</title>
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
 class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+off);else super(...a);}static now(){return RD.now()+off;}}
@@ -749,7 +749,7 @@ var p1RotateTimer = null, isShabbosImageActive = false;
 var imageExpiryMap = {};
 var imageStartMap = {};
 var shacharisSunday = "", shacharisWeekday = "", shacharisRoshChodesh = "", shacharisCholHamoed = "", shacharisCholHamoed2 = "";
-var minchaEarlyEnabled = true, minchaOffsetMinutes = 10, maarivWeekday = "", extraLines = [], hideCfg = {shabOff:false, keys:[]}, ownLines = [];
+var minchaEarlyEnabled = true, minchaOffsetMinutes = 10, maarivWeekday = "", extraLines = [], hideCfg = {shabOff:false, keys:[], times:{}}, ownLines = [];
 var shacharisOverride = "", minchaMaarivOverride = "";
 var minchaMaarivDailyEnabled = true, minchaMaarivSundayEnabled = false; // Main!Y / Main!Z
 var avosUbanimEnabled = true, avosUbanimTime = "18:30"; // Main!AC / Main!AD (אבות ובנים row in the Shabbos box)
@@ -954,6 +954,10 @@ function getCandleSec(t) {
     return (h*3600) + (m*60) + (isNaN(s) ? 0 : s);
 }
 // v3.8.40: lines the manager switched OFF. Key = box letter + "|" + Hebrew label (T = davening box, L = daily zmanim list, S = Shabbos box)
+// v3.8.42: changed times set in the manager app. Stored inside hideLines JSON as times: {"S|label":"HH:MM"} (24-hour). Lasts until the manager resets it.
+// v3.8.43: each changed time carries the last date it counts: {t:"HH:MM", u:"YYYY-MM-DD"}. Daily list lines: today. Shabbos box lines: that Shabbos (Saturday). After that date the line goes back to its own time by itself.
+function getTimeOvrSec(box, label, refIso) { try { let v = hideCfg.times[box + "|" + String(label).trim()]; if (!v) return null; let t = (typeof v === 'object') ? v.t : v; if (typeof v === 'object' && v.u && refIso > v.u) return null; return t ? parse24ToSec(t) : null; } catch (e) { return null; } }
+function secTo12(sec) { return ((Math.floor(sec/3600) % 12) || 12) + ':' + String(Math.floor(sec%3600/60)).padStart(2,'0') + ':00'; }
 function isHiddenLine(box, label) { try { return hideCfg.keys.indexOf(box + "|" + String(label).trim()) >= 0; } catch (e) { return false; } }
 function getIso(d) {
     return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,'0') + "-" + String(d.getDate()).padStart(2,'0');
@@ -2255,7 +2259,7 @@ function renderShabbosBox(isYomTov, dIso) {
         el.style.display = 'none';
         if (lastShabbosHTML !== "" || el.innerHTML !== "") { lastShabbosHTML = ""; el.innerHTML = ""; layoutZemanim(); }
     };
-    if (isYomTov || hideCfg.shabOff) { hide(); return; }   // v3.8.40: manager can switch the whole Shabbos box OFF
+    if (isYomTov || hideCfg.shabOff) { hide(); return false; }   // v3.8.40: manager can switch the whole Shabbos box OFF
 
     let dp = dIso.split('-');
     let dObj = new Date(+dp[0], +dp[1]-1, +dp[2], 12, 0, 0);
@@ -2287,15 +2291,24 @@ function renderShabbosBox(isYomTov, dIso) {
         }
         shabItems.push({ sec: (pdfSat && pdfSat.maariv) ? getSec(pdfSat.maariv, true) : shk + 51*60, label: "מעריב" });
     }
+    // v3.8.42: candle lighting lives in this box on Friday and Shabbos (Friday's time). Otherwise it stays in the top list.
+    let candleInBox = false;
+    if (friS && !friYT && !satYT && String(friS.candle || '').trim() !== '' && (dIso === friIso || dIso === satIso)) {
+        let cStr = (pdfFri && pdfFri.candleLighting) ? pdfFri.candleLighting : String(friS.candle).trim();
+        let cSecBox = getCandleSec(cStr);
+        if (cSecBox > 0) { eveItems.push({ sec: cSecBox, label: "הדלקת נרות" }); candleInBox = true; }
+    }
+    eveItems.forEach(i => { let o = getTimeOvrSec('S', i.label, satIso); if (o != null) i.sec = o; });   // v3.8.42: changed times (v3.8.43: only up to this Shabbos)
+    shabItems.forEach(i => { let o = getTimeOvrSec('S', i.label, satIso); if (o != null) i.sec = o; });
     eveItems.sort((x, y) => x.sec - y.sec);
     shabItems.sort((x, y) => x.sec - y.sec);
     // אבות ובנים — editable time + on/off from the manager app (Times area); always listed last, after מעריב
     if (shabItems.length && avosUbanimEnabled) {
         let avSec = parse24ToSec(avosUbanimTime);
-        if (avSec != null) shabItems.push({ sec: avSec, label: "אבות ובנים" });
+        if (avSec != null) { let o = getTimeOvrSec('S', "אבות ובנים", satIso); shabItems.push({ sec: (o != null ? o : avSec), label: "אבות ובנים" }); }
     }
     eveItems = eveItems.filter(i => !isHiddenLine('S', i.label)); shabItems = shabItems.filter(i => !isHiddenLine('S', i.label));   // v3.8.40
-    if (!eveItems.length && !shabItems.length) { hide(); return; }
+    if (!eveItems.length && !shabItems.length) { hide(); return candleInBox; }
 
     let secHTML = '', nSec = 0;
     if (eveItems.length) { secHTML += eveItems.map(i => mkRow(i.label, i.sec)).join(''); nSec++; }
@@ -2307,6 +2320,7 @@ function renderShabbosBox(isYomTov, dIso) {
         el.innerHTML = html;
         layoutZemanim();
     }
+    return candleInBox;
 }
 
 // One row height for the WHOLE column: every row in all visible zemanim boxes
@@ -2529,12 +2543,13 @@ function updateUI() {
     // v3.8.12: Friday Mincha / Zeras Shimshon and all Shabbos davening
     // (Shacharis, Shiur, Mincha, Pirkei Avos, Maariv) moved out of this list
     // into the זמני התפילות לשבת box (renderShabbosBox). Candle
-    // lighting stays here.
+    // lighting: v3.8.42 moved it into that box too on Friday/Shabbos (below it is
+    // dropped from this list when the box shows it; it stays here otherwise).
 
     // זמנים התפילה בימי חול — the always-visible davening box, entirely
     // separate from this sorted list (see renderTefilaBox below). Not
     // day-gated, no live highlighting, rendered independently.
-    renderShabbosBox(isYomTov, dIso);
+    let candleMoved = renderShabbosBox(isYomTov, dIso);   // v3.8.42: true = Friday's candle lighting is shown in the Shabbos box
     renderTefilaBox(now, dayW, holidayText, cSec, getSec(dToday.z[9], true) - 1800, isYomTov);
 
     // רבינו תם — always from the Zemanim sheet now (PDF override removed
@@ -2552,7 +2567,11 @@ function updateUI() {
             zRows.push({ id: 'own' + i, label: String(x.label).replace(/[<>&]/g, ''), timeStr: ((Math.floor(sec/3600) % 12) || 12) + ':' + String(Math.floor(sec%3600/60)).padStart(2,'0') + ':00', secVal: sec });
         });
     } catch (e) {}
-    zRows = zRows.filter(z => !isHiddenLine('L', z.label));
+    // v3.8.42: candle lighting moved into the Shabbos box (only when this list's candle is that same Friday's one)
+    if (candleMoved && getIso(now) === (function(){ let dp = dIso.split('-'); let dO = new Date(+dp[0], +dp[1]-1, +dp[2], 12, 0, 0); let sat = new Date(dO.getTime() + ((6 - dO.getDay() + 7) % 7) * 86400000); return getIso(new Date(sat.getTime() - 86400000)); })()) zRows = zRows.filter(z => z.id !== 'row_special');
+    // v3.8.42: in the top list the candle line follows the Shabbos-box switch and time; every other line uses its own L| entry
+    zRows = zRows.filter(z => z.id === 'row_special' ? !(isHiddenLine('S', z.label) || isHiddenLine('L', z.label)) : !isHiddenLine('L', z.label));
+    zRows.forEach(z => { let o = getTimeOvrSec(z.id === 'row_special' ? 'S' : 'L', z.label, getIso(now)); if (o != null) { z.secVal = o; z.timeStr = secTo12(o); } });
     zRows.sort((a, b) => a.secVal - b.secVal);
 
     // Proportional split: this box's share of zemanim-col-wrap's height scales
@@ -3319,7 +3338,7 @@ function applyData(d) {
     minchaOffsetMinutes  = (d.minchaOffsetMinutes !== undefined && d.minchaOffsetMinutes !== "") ? d.minchaOffsetMinutes : 10;
     maarivWeekday        = d.maarivWeekday        || "21:45";
     try { let xl = JSON.parse(d.extraLines || "[]"); extraLines = Array.isArray(xl) ? xl : []; } catch (e) { extraLines = []; }   // v3.8.39
-    try { let hc = JSON.parse(d.hideLines || "{}"); hideCfg = { shabOff: !!(hc && hc.shabOff), keys: (hc && Array.isArray(hc.keys)) ? hc.keys : [] }; } catch (e) { hideCfg = {shabOff:false, keys:[]}; }   // v3.8.40
+    try { let hc = JSON.parse(d.hideLines || "{}"); hideCfg = { shabOff: !!(hc && hc.shabOff), keys: (hc && Array.isArray(hc.keys)) ? hc.keys : [], times: (hc && hc.times && typeof hc.times === 'object') ? hc.times : {} }; } catch (e) { hideCfg = {shabOff:false, keys:[], times:{}}; }   // v3.8.40
     try { let ol = JSON.parse(d.ownLines || "[]"); ownLines = Array.isArray(ol) ? ol : []; } catch (e) { ownLines = []; }   // v3.8.40
     shacharisOverride    = d.shacharisOverride    || "";
     minchaMaarivOverride = d.minchaMaarivOverride || "";
@@ -3816,7 +3835,7 @@ setInterval(() => checkAndCapture(false), 300000);
 // Remove the line below after confirming screenshot delivery works:
 // setTimeout(() => checkAndCapture(true), 5000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.41 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.8.43 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:2.133;overflow:hidden;background:#F1F8F6;border:calc(var(--k)*6px) solid #3D6B60;border-radius:calc(var(--k)*6px);}
